@@ -12,8 +12,7 @@ This repository stores experiment outputs using a **consistent `experiment_id` n
 
 | Experiment ID | Logs (`main`) | Run Branches | Notes |
 | --- | --- | --- | --- |
-| `exp01-b2b-py-smoke` *(MVP smoke)* | `experiments/exp01-b2b-py-smoke/run-log.jsonl` | `exp01-b2b-py-smoke/path-b/run-01`, `exp01-b2b-py-smoke/path-b/run-03` | `run-01`: OpenRouter `google/gemini-3.8-flash` (pre-rename); `run-03`: DeepSeek `deepseek-flash` (`run-02` cancelled before writing code) |
-| `exp01-b2b-py` *(planned)* | `experiments/exp01-b2b-py/run-log.jsonl` | `exp01-b2b-py/path-a/run-01`, `exp01-b2b-py/path-b/run-01` | Counted runs start after Stage 2 freeze |
+| `exp01-b2b-py` *(ready)* | `experiments/exp01-b2b-py/run-log.jsonl` | `exp01-b2b-py/path-a/run-01`, `exp01-b2b-py/path-b/run-01` | Pre-freeze smoke/pilot outputs cleared for clean Flash `1×` validation run (`task_01..task_24`, `--require-clean`) |
 
 ## Pushing a Run Branch
 
