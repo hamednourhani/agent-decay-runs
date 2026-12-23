@@ -1,0 +1,24 @@
+{
+  "auto_smoke_max_retries": 3,
+  "experiment_id": "exp01-b2b-py-t30",
+  "harness_commit": "710b45c",
+  "harness_dirty": false,
+  "max_iters": 10,
+  "max_task_tokens": 8000000,
+  "max_tokens": 8192,
+  "model": "deepseek-flash",
+  "provider": "deepseek",
+  "recursion_limit": 60,
+  "require_clean": true,
+  "suite_id": "exp01-b2b-py",
+  "temperature": 0.0,
+  "tools": [
+    "list_files",
+    "search_text",
+    "read_file",
+    "edit_file",
+    "write_file",
+    "delete_file",
+    "smoke_check"
+  ]
+}
