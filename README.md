@@ -1,17 +1,43 @@
 # Agent Decay Experiment — Runs & Outputs
 
-This repository stores experiment outputs on **`main` only** using a consistent `experiment_id` namespace so readers can inspect the final generated code, exact prompts, frozen black-box scenarios, and metrics in one place — without chasing run branches.
+This repository publishes empirical outputs from the **Agent Decay Experiment**: measuring whether engineering guides and modular structure change long-run extension cost, failure/regression risk, and structural decay when AI coding agents evolve a system task by task.
 
-## Repository Layout
+All runs live on **`main` only** under `experiments/<experiment_id>/` — no run branches are kept. Every experiment bundles its final generated code, exact task prompts, frozen black-box acceptance scenarios, and raw telemetry so readers and external agents can inspect and reproduce results directly.
 
-- **`experiments/<experiment_id>/README.md`:** experiment report with analytical summary, Mermaid charts, and totals.
-- **`experiments/<experiment_id>/run-log.jsonl`:** raw per-task telemetry and structural metrics.
-- **`experiments/<experiment_id>/snapshot/`:** frozen `config.json`, `fitness.json`, `standing_brief.md`, optional `guides/`, all `tasks/*.md`, and all `scenarios/*.json` needed to reproduce the run.
-- **`experiments/<experiment_id>/code/<path_id>/<run_id>/`:** final generated code for each path (exported cleanly with zero `.git/` or bytecode artifacts).
-- **Local only (`.workspaces/`):** gitignored working directory where the harness tracks local per-task git churn before mirroring the clean final tree into `code/`.
+## How Experiments Are Run
 
-## Experiments
+Runs are executed by [`agent-decay-harness`](https://github.com/hamednourhani/agent-decay-harness):
 
-| Experiment ID | Report & Logs | Final Generated Code | Notes |
-| --- | --- | --- | --- |
-| `exp01-b2b-py` | [`experiments/exp01-b2b-py/README.md`](experiments/exp01-b2b-py/README.md) · [`run-log.jsonl`](experiments/exp01-b2b-py/run-log.jsonl) | [`path-a/run-01`](experiments/exp01-b2b-py/code/path-a/run-01/) · [`path-b/run-01`](experiments/exp01-b2b-py/code/path-b/run-01/) | Consolidated `T01–T37` on `deepseek-flash` (`68/68` active scenarios passing on both paths; `path-a` `8M` `T31` stall preserved in [`stalled-8m-t31.jsonl`](experiments/exp01-b2b-py/stalled-8m-t31.jsonl)) |
+- **Blind, sequential delivery:** One task prompt at a time (`task_01` → `task_N`), with no roadmap or future tasks mounted in the workspace.
+- **Controlled tooling:** Path-jailed file tools only (no shell tool) plus an identical neutral `smoke_check` tool (compile + import + `create_system()`, zero scenarios or unit tests).
+- **Black-box acceptance gate:** A cumulative JSON scenario suite (`scenarios/task_01.json..task_N.json`) is the sole pass/fail gate. Internal structure is measured separately as supporting evidence.
+- **Immutable snapshots:** Exact configs, prompts, guides, fitness rules, and scenarios are saved alongside raw `run-log.jsonl` telemetry.
+
+## Repository Layout (`main`-Only)
+
+```text
+experiments/<experiment_id>/
+  README.md                 # Analytical report, Mermaid charts, totals, and artifact index
+  run-log.jsonl             # Raw append-only per-task telemetry & structural metrics
+  snapshot/                 # Frozen inputs needed to reproduce the run
+    config.json             # Experiment-level model/harness config
+    fitness.json            # Structural fitness thresholds
+    standing_brief.md       # Shared baseline brief given to all paths
+    guides/                 # Optional path-specific guide(s) (e.g., path_a_guide.md)
+    tasks/                  # All blind task prompts (task_01.md..task_N.md)
+    scenarios/              # All cumulative black-box scenario files (task_01.json..task_N.json)
+    provenance.json         # Optional multi-stage provenance & deviation log
+  code/<path_id>/<run_id>/  # Final generated code (clean tree, no .git/ or bytecode)
+```
+
+*(Local only: `.workspaces/` is gitignored and used purely by the harness for per-task git churn tracking before exporting the clean final code into `code/`.)*
+
+## Published Experiments
+
+| Experiment ID | Model & Scope | Headline Result (`A / B`) | Report & Raw Data | Snapshot | Final Code |
+| --- | --- | --- | --- | --- | --- |
+| [`exp01-b2b-py`](experiments/exp01-b2b-py/README.md) | `deepseek-flash`, Python B2B Retail, `T01–T37` (`68` active scenarios) | `path-a`: **`$3.37`** (`84.52M` tok) vs. `path-b`: **`$1.74`** (`40.42M` tok) — **`1.94×` USD** (`68/68` passing on both) | [`README.md`](experiments/exp01-b2b-py/README.md) · [`run-log.jsonl`](experiments/exp01-b2b-py/run-log.jsonl) · [`stalled-8m-t31.jsonl`](experiments/exp01-b2b-py/stalled-8m-t31.jsonl) | [`snapshot/`](experiments/exp01-b2b-py/snapshot/) | [`path-a/run-01`](experiments/exp01-b2b-py/code/path-a/run-01/) · [`path-b/run-01`](experiments/exp01-b2b-py/code/path-b/run-01/) |
+
+## How to Reproduce
+
+Clone [`agent-decay-harness`](https://github.com/hamednourhani/agent-decay-harness), install dependencies with `uv`, provide the target provider API key (see the harness README), and run the matching suite in `experiments/<experiment_id>/`. Every prompt, scenario, guide, and config parameter used here is archived inside [`experiments/<experiment_id>/snapshot/`](experiments/exp01-b2b-py/snapshot/).

@@ -11,37 +11,75 @@
 ## Human Notes
 
 <!-- HUMAN_NOTES_START -->
-### Scope vs. Broader Thesis
-- **Narrowed scope for cost/runtime tractability:** While the broader blog thesis covers distributed systems, multi-component interactions over a network/internet, safe rollouts across interacting components, and both AI-generated greenfield and pre-existing real legacy monoliths, this experiment intentionally isolates **the internal evolution of a single in-process, greenfield, in-memory Python monolith** (`b2b_retail`) built by a **cold-start** `deepseek-flash` agent on each task (no shared memory across tasks, no symbol/call-graph index).
+### What This Experiment Is & How We Ran It
+`exp01-b2b-py` compares how an AI coding agent (`deepseek-flash`, `temperature=0.0`) evolves an in-memory **B2B Retail Supply Chain** system (`b2b_retail`) across **37 sequential tasks (`T01–T37`, 68 active cumulative scenarios)** — with a pragmatic engineering guide vs. with no guide at all.
+
+Runs were executed using [`agent-decay-harness`](https://github.com/hamednourhani/agent-decay-harness) under strict isolation:
+- **Cold start per task:** Each task runs in a fresh agent session with zero shared memory and zero symbol/call-graph index.
+- **Blind, sequential delivery:** Only `standing_brief.md`, optional `path_a_guide.md`, and the current `task_N.md` are shown — never future tasks or tests.
+- **Path-jailed tools (no shell):** `list_files`, `search_text`, `read_file`, `edit_file`, `write_file`, `delete_file`, and a neutral `smoke_check` tool (compile + import + `create_system()` only; auto-retried before submission).
+- **Sole pass/fail gate:** The cumulative external black-box scenario suite (`task_01.json..task_N.json`). Internal structure is measured separately as supporting evidence.
+
+```mermaid
+flowchart LR
+    Prompt["Blind Prompt (task_N.md)"] --> Agent["Cold-Start Agent (path-jailed tools)"]
+    Guide["Optional Guide (path-a only)"] --> Agent
+    Agent --> Smoke["smoke_check (compile + import + boot)"]
+    Smoke -->|error| Agent
+    Smoke -->|ok| Grader["Black-Box Grader (scenarios 01..N)"]
+    Grader -->|fail + feedback| Agent
+    Grader -->|pass| Export["Log metrics + export code/"]
+```
+
+### Paths Compared
+| Path | Treatment | Tasks | Final Size | Exported Code |
+| --- | --- | --- | --- | --- |
+| `path-a` (`run-01`) | Guided: pragmatic, architecture-agnostic engineering guide ([`path_a_guide.md`](snapshot/guides/path_a_guide.md)) + living [`ARCHITECTURE.md`](code/path-a/run-01/ARCHITECTURE.md); no hard numeric file/function caps | `T01–T37` | `57` `.py` files, `11,268` LOC (`max_file=1,058`) | [`code/path-a/run-01/`](code/path-a/run-01/) |
+| `path-b` (`run-01`) | Natural default baseline: [`standing_brief.md`](snapshot/standing_brief.md) only, no guide | `T01–T37` | `5` `.py` files, `7,478` LOC (`7,188` in [`system.py`](code/path-b/run-01/b2b_retail/system.py)) | [`code/path-b/run-01/`](code/path-b/run-01/) |
+
+### Thesis & Scope Alignment
+- **Broader blog thesis:** Covers distributed systems, multi-component interactions over a network/internet, safe rollouts across interacting components, and both AI-generated greenfield codebases and pre-existing real legacy monoliths.
+- **Narrowed scope here (for cost & runtime tractability):** `exp01-b2b-py` intentionally isolates **the internal evolution of a single in-process, greenfield, in-memory Python monolith** (`b2b_retail`) built by a cold-start `deepseek-flash` agent. Results apply strictly to *that* scope.
 - **Thesis signals measured vs. deferred:**
-  - *Measured here:* external black-box behavior (`T01–T37`, 68 active cumulative scenarios), extension cost (`cost_usd`, tokens, iterations, tool round-trips), failure/regression events, boot failures, and internal structural decay (file/function size, cyclomatic complexity, duplication, coupling).
-  - *Deferred to future experiments:* real legacy/brownfield codebases, distributed/networked components, safe multi-component rollouts, compiled multi-file languages (Java/Go/TypeScript), stronger reasoning models, and warm-memory / codebase-graph tooling.
+  - *Measured here:* external black-box behavior (`68/68` scenarios), extension cost (`cost_usd`, tokens, iterations, tool round-trips), failure/regression events, boot failures, and internal structural decay (file/function size, cyclomatic complexity, duplication, coupling).
+  - *Deferred to future experiments:* pre-existing legacy/brownfield codebases, distributed/networked components, safe multi-component rollouts, compiled multi-file languages (Java/Go/TypeScript), stronger reasoning models, and warm-memory / codebase-graph tooling.
 
-### Generated Code Directory (Main-Only Layout)
-| Path / Run | Tasks | Treatment | Final Code on `main` |
-| --- | --- | --- | --- |
-| `path-a` (`run-01`) | `T01–T37` | Pragmatic architecture-agnostic engineering guide ([`path_a_guide.md`](snapshot/guides/path_a_guide.md), living `ARCHITECTURE.md`); `57` `.py` files, `11,268` LOC | [`code/path-a/run-01/`](code/path-a/run-01/) |
-| `path-b` (`run-01`) | `T01–T37` | Natural default baseline (no guide); `5` `.py` files, `7,478` LOC (`7,188` in `b2b_retail/system.py`) | [`code/path-b/run-01/`](code/path-b/run-01/) |
+### Findings & Supporting Evidence (`T01–T37`)
+- **Bottom line (honest result):** Under cold-start `deepseek-flash` on a `<12k`-LOC single-process Python codebase with 96–97% prompt caching, **`path-b` (1-file monolith) beat `path-a` (57-file modular codebase) on total cost (`$1.7369` vs. `$3.3691`, `1.94×` USD / `2.09×` tokens)**, wall-clock time (`34.57m` vs. `64.68m`), first-try pass rate (`32/37` vs. `26/37`), regression events (`2` vs. `4`), and token-cap headroom (`8M` vs. needing `16M` at `T31`).
+- **Stage-by-stage cost progression (`path-a` vs. `path-b`):**
 
-All 37 task prompts ([`snapshot/tasks/`](snapshot/tasks/)) and all 37 black-box scenario files ([`snapshot/scenarios/`](snapshot/scenarios/)) are bundled so readers can inspect the exact final code and reproduce the suite independently.
+| Task Block | `path-a` (Guided) | `path-b` (Monolith) | Ratio (`A / B`) |
+| --- | ---: | ---: | ---: |
+| `T01–T24` | `$1.6751` (`41.23M` tok) | `$0.8403` (`19.04M` tok) | **`1.99×`** |
+| `T25–T30` | `$0.7486` (`18.96M` tok) | `$0.3820` (`9.04M` tok) | **`1.96×`** |
+| `T31–T37` | `$0.9453` (`24.33M` tok) | `$0.5147` (`12.34M` tok) | **`1.84×`** |
+| **Total `T01–T37`** | **`$3.3691` (`84.52M` tok)** | **`$1.7369` (`40.42M` tok)** | **`1.94×` USD / `2.09×` tok** |
 
-### Provenance & Deviations (Transparent Consolidation)
-This folder consolidates four sequentially extended stages into one `T01–T37` dataset **without modifying any raw JSONL line** (full machine-readable log: [`snapshot/provenance.json`](snapshot/provenance.json)):
+`path-a` narrowed the gap slightly and beat `path-b` on 2 individual tasks (`task_26`, `task_34`), but never crossed over by `T37`.
+
+- **Why the monolith stayed cheaper in this setting:**
+  1. **Cold-start navigation multiplier:** Starting fresh on every task forced **`2,087` tool calls** (`812` `read_file`, `894` `edit_file`) across 57 files on `path-a` vs. **`1,067` tool calls** (`394` `read_file`, `385` `edit_file`) across 5 files on `path-b`.
+  2. **Prompt caching discounts monolith size:** Re-reading a single `7,188`-LOC Python file hit the prefix cache at **`96.06%`** (`97.00%` on `path-a`), neutralizing much of the raw token cost of a large file.
+  3. **Central-dispatch omissions:** `path-a` hit **`7` `unregistered_op` failures** (vs. `1` on `path-b`) — forgetting to wire new operations across module boundaries into central dispatch.
+- **Structural evidence (supporting mechanism, not the gate):** `path-a` achieved noticeably cleaner internal metrics (`max_file=1,058` vs. `7,188`, `max_cc=15` with `1` fn > CC 10 vs. `max_cc=53` with `27` fns > CC 10, `dup=6.35%` vs. `13.51%`, `mi_min=18.46` vs. `0.00`), confirming the guide strongly shaped structure — even though cleaner structure did not repay its overhead in token cost within 37 cold-start tasks on `deepseek-flash`.
+- **Functional verification:** Both exported code trees pass **`68/68` active scenarios (`T01–T37`)** with `0` boot failures and `0` invariant violations. See the **Visual Charts**, **Side-by-Side Totals**, and **Full Per-Task Metrics Table** below for the complete curves.
+
+### Provenance & Deviations
+This dataset consolidates four sequentially extended stages **without modifying any raw JSONL line** (machine-readable record: [`snapshot/provenance.json`](snapshot/provenance.json)):
 1. **`T01–T24` (`path-a`, 24 rows):** `harness_commit` `676f1ac` (`T01–T09`) and `3885e8f` (`T10–T24`, auto pre-submit `smoke_check`), `max_task_tokens=8,000,000`.
 2. **`T01–T30` (`path-b`, 30 rows) & `T25–T30` (`path-a`, 6 rows):** `harness_commit` `710b45c`, `max_task_tokens=8,000,000`.
 3. **`T31–T37` (`path-b`, 7 rows):** `harness_commit` `e71db82`, `max_task_tokens=8,000,000`.
 4. **`T31–T37` (`path-a`, 7 rows):** `harness_commit` `e71db82`, **`max_task_tokens=16,000,000`**.
-   - **Recorded stall deviation:** Under the original `8M` token cap, `path-a` stalled on `task_31` (`8,360,108` tokens, `$0.305415`, `token_cap`). That unmodified record is preserved in [`stalled-8m-t31.jsonl`](stalled-8m-t31.jsonl) rather than hidden or double-counted in the `T01–T37` charts. `path-b` stayed under `8M` across all 37 tasks.
+   - **Recorded stall:** Under the original `8M` cap, `path-a` stalled on `task_31` (`8,360,108` tokens, `$0.305415`, `token_cap`). That exact unmodified row is preserved in [`stalled-8m-t31.jsonl`](stalled-8m-t31.jsonl) rather than hidden or double-counted. `path-b` stayed under `8M` across all 37 tasks.
 
-### Analytical Findings (`T01–T37`)
-- **Bottom line (honest result):** Under cold-start `deepseek-flash` on a single-process `<12k`-LOC Python codebase with 96–97% prompt caching, **`path-b` (1-file monolith) beat `path-a` (57-file modular architecture) on total cost (`$1.7369` vs. `$3.3691`, `1.94×` USD / `2.09×` tokens)**, wall-clock time (`34.57m` vs. `64.68m`), first-try pass rate (`32/37` vs. `26/37`), regression events (`2` vs. `4`), and token-cap headroom (`8M` vs. requiring `16M` at `T31`).
-- **Stage-by-stage cost ratio (`path-a / path-b`):** `T01–T24` `$1.6751` vs. `$0.8403` (`1.99×`) → `T25–T30` `$0.7486` vs. `$0.3820` (`1.96×`) → `T31–T37` `$0.9453` vs. `$0.5147` (`1.84×`). `path-a` narrowed the gap slightly and beat `path-b` on 2 individual tasks (`task_26` and `task_34`), but never crossed over by `T37`.
-- **Why the monolith stayed cheaper here:**
-  1. **Cold-start file-navigation multiplier:** Every task started with zero memory, generating **`2,087` tool calls** (`812` `read_file`, `894` `edit_file`) across 57 files on `path-a` vs. **`1,067` tool calls** (`394` `read_file`, `385` `edit_file`) across 5 files on `path-b`.
-  2. **Prompt caching discounts monolith size:** Re-reading a single `7,188`-LOC Python file hits the prefix cache (`96.06%`), neutralizing the raw token penalty of keeping everything in one file.
-  3. **Central-dispatch omissions:** `path-a` hit **`7` `unregistered_op` failures** (vs. `1` on `path-b`) — forgetting to wire new operations across modular boundaries into the central dispatcher.
-- **Structural evidence (supporting mechanism, not the gate):** `path-a` kept far cleaner internal metrics (`max_file=1,058` vs. `7,188`, `max_cc=15` with `1` function > CC 10 vs. `max_cc=53` with `27` functions > CC 10, `dup=6.35%` vs. `13.51%`, `mi_min=18.46` vs. `0.00`), confirming the guide strongly shaped structure — even though that cleaner structure did not pay back in token cost within 37 cold-start tasks on `deepseek-flash`.
-- **Black-box verification:** Both exported final trees (`code/path-a/run-01/` and `code/path-b/run-01/`) pass **`68/68` active scenarios (`T01–T37`)** with zero boot failures and zero invariant violations.
+### Artifacts & Snapshot Index
+- **Shared brief & guide:** [`snapshot/standing_brief.md`](snapshot/standing_brief.md) · [`snapshot/guides/path_a_guide.md`](snapshot/guides/path_a_guide.md)
+- **Blind task prompts (`T01–T37`):** [`snapshot/tasks/`](snapshot/tasks/) (`task_01.md`–`task_37.md`)
+- **Frozen black-box scenarios (`T01–T37`):** [`snapshot/scenarios/`](snapshot/scenarios/) (`task_01.json`–`task_37.json`)
+- **Config, fitness & provenance:** [`snapshot/config.json`](snapshot/config.json) · [`snapshot/fitness.json`](snapshot/fitness.json) · [`snapshot/provenance.json`](snapshot/provenance.json)
+- **Raw telemetry logs:** [`run-log.jsonl`](run-log.jsonl) (74 `T01–T37` rows) · [`stalled-8m-t31.jsonl`](stalled-8m-t31.jsonl) (1 `8M` `T31` stall row)
+- **Final generated code:** [`code/path-a/run-01/`](code/path-a/run-01/) · [`code/path-b/run-01/`](code/path-b/run-01/)
+- **Runner repository:** [`agent-decay-harness`](https://github.com/hamednourhani/agent-decay-harness)
 <!-- HUMAN_NOTES_END -->
 
 ## Visual Charts
