@@ -11,7 +11,31 @@
 ## Human Notes
 
 <!-- HUMAN_NOTES_START -->
-*Add manual observations, triage notes, or interpretation here. This block is preserved when the report is regenerated.*
+### Scope vs. Broader Thesis
+- **Narrowed scope for cost/runtime tractability:** While the broader blog thesis covers distributed systems, multi-component interactions over a network/internet, safe rollouts across interacting components, and both AI-generated greenfield and pre-existing real legacy monoliths, this experiment intentionally focuses on **the internal evolution of a single in-process, greenfield, in-memory Python monolith** (`b2b_retail`) with a **cold-start** `deepseek-flash` agent per task (no persistent memory across tasks, no symbol/call-graph index).
+- **Thesis signals measured vs. deferred:**
+  - *Measured here:* external black-box behavior (`T01–T30`), extension cost (`cost_usd`, tokens, iterations, tool round-trips), failure/regression events, boot failures, and structural decay (file/method concentration, cyclomatic complexity, duplication, coupling).
+  - *Deferred to future experiments:* brownfield legacy monoliths, distributed/networked components, safe multi-component rollouts, multi-file compiled languages (Java/Go/TypeScript), stronger reasoning models, and warm-memory / codebase-graph tooling.
+
+### Path & Branch Directory
+| Path / Run | Tasks | Treatment | GitHub Branch (Inspect Diffs) |
+| --- | --- | --- | --- |
+| `path-b` (`run-01`) | `T01–T30` | Natural default baseline (no guide), clean greenfield run on `710b45c` | [exp01-b2b-py-t30/path-b/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t30/path-b/run-01) |
+| `path-a` (`run-01`) | `T25–T30` | Pragmatic guide (`path_a_guide.md`), forked from `exp01-b2b-py` `T24` checkpoint | [exp01-b2b-py-t30/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t30/path-a/run-01) |
+| *(Prior)* `exp01-b2b-py` `path-a` | `T01–T24` | Base `T01–T24` guided checkpoint feeding `path-a` above | [exp01-b2b-py/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py/path-a/run-01) |
+| *(Next)* `exp01-b2b-py-t37` `path-b` | `T31–T37` | Continues `path-b` `T30` through `T37` (`8M` cap) | [exp01-b2b-py-t37/path-b/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t37/path-b/run-01) |
+| *(Next)* `exp01-b2b-py-t37` `path-a` | `T31` (stalled) | Continues `path-a` `T30` under `8M` cap (stalled at `T31`) | [exp01-b2b-py-t37/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t37/path-a/run-01) |
+| *(Next)* `exp01-b2b-py-t37-16m` `path-a` | `T31–T37` | Continues `path-a` `T30` under `16M` cap (`7/7` complete) | [exp01-b2b-py-t37-16m/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t37-16m/path-a/run-01) |
+
+### Analytical Findings (`T01–T30`)
+- **`path-b` full `T01–T30`:** **`30/30` passed** (`27/30` first-try; `6/6` first-try on `T25–T30`), `34` iterations (`4` failed), `0` boot failures (`1` `auto_smoke_retry` at `T24`), `1` regression (`T21`), **`28.08M` tokens**, **`$1.2223`**, `26.13m`.
+  - Block cost creep (~10× from start to end): `T01–T08` `$0.0078`/task → `T09–T16` `$0.0214`/task → `T17–T24` `$0.0759`/task → `T25–T30` `$0.0637`/task (`T29`: `$0.0794`, `T30`: `$0.0828`).
+  - Heavy structural decay without a functional cliff at ~5.6k LOC: `5` files (`5,891` total LOC), **`5,620` LOC inside `b2b_retail/system.py`** (`141` methods, `max_fn=279`, `max_cc=48`, `22` fns > CC 10, `dup=15.2%`). With 128k context and 95–98% prompt caching, one Python file stayed fully navigable.
+- **`path-a` vs. `path-b` on `T25–T30`:**
+  - `path-a`: `6/6` passed (`4/6` first-try), `8` iterations (`2` failed), `3` `auto_smoke_retries`, `0` regressions, `18.96M` tokens, **`$0.7486`** (`$0.1248`/task), `13.04m`, **`47` files / `8,836` LOC**, **`max_cc=10`**, **`dup=6.0%`**.
+  - `path-b`: `6/6` passed (`6/6` first-try), `6` iterations (`0` failed), `0` `auto_smoke_retries`, `0` regressions, `9.04M` tokens, **`$0.3820`** (`$0.0637`/task), `6.23m`, `5` files / `5,891` LOC, `max_cc=48`, `dup=15.2%`.
+  - **Combined `T01–T30`:** `path-a` **`$2.4237`** vs. `path-b` **`$1.2223`** (**`1.98×`**).
+- **Notable per-task nuance:** `path-a` beat `path-b` on **`task_26`** (error-code/idempotency consistency: **`$0.0511` vs. `$0.0643`**). Both of `path-a`'s failed iterations on `T25–T30` (`task_25` and `task_30`) were **`unregistered_op`** (dispatch omission), which alone caused a `5.27M`-token (`$0.1858`) retry on `task_30`.
 <!-- HUMAN_NOTES_END -->
 
 ## Visual Charts

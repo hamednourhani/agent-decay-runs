@@ -11,7 +11,36 @@
 ## Human Notes
 
 <!-- HUMAN_NOTES_START -->
-*Add manual observations, triage notes, or interpretation here. This block is preserved when the report is regenerated.*
+### Scope vs. Broader Thesis
+- **Narrowed scope for cost/runtime tractability:** While the broader blog thesis covers distributed systems, multi-component interactions over a network/internet, safe rollouts across interacting components, and both AI-generated greenfield and pre-existing real legacy monoliths, this experiment intentionally isolates **the internal evolution of a single in-process, greenfield, in-memory Python monolith** (`b2b_retail`) with a **cold-start** `deepseek-flash` agent per task (no persistent memory across tasks, no symbol/call-graph index).
+- **Thesis signals measured vs. deferred:**
+  - *Measured here:* external black-box behavior (`T31–T37` under a `16M` per-task token cap so `path-a` could finish cleanly past `T31`), extension cost (`cost_usd`, tokens, iterations, tool calls), regressions, stalls, and internal structural decay.
+  - *Deferred to future experiments:* brownfield legacy monoliths, distributed/networked components, safe multi-component rollouts, multi-file compiled languages (Java/Go/TypeScript), stronger reasoning models, and warm-memory / codebase-graph tooling.
+
+### Path & Branch Directory
+| Path / Run | Tasks | Treatment | GitHub Branch (Inspect Diffs) |
+| --- | --- | --- | --- |
+| `path-a` (`run-01`) | `T31–T37` | Pragmatic guide (`path_a_guide.md`), clean fork from `exp01-b2b-py-t30/path-a` with **`16M` token cap** — **`7/7` passed** | [exp01-b2b-py-t37-16m/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t37-16m/path-a/run-01) |
+| *(Comparison)* `exp01-b2b-py-t37` `path-b` | `T31–T37` | Natural default baseline (no guide), `8M` cap — **`7/7` passed** | [exp01-b2b-py-t37/path-b/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t37/path-b/run-01) |
+| *(Prior stall)* `exp01-b2b-py-t37` `path-a` | `T31` (stalled) | Same `path-a` start under `8M` cap (preserved negative/stall record) | [exp01-b2b-py-t37/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t37/path-a/run-01) |
+| *(Prior)* `exp01-b2b-py-t30` `path-b` | `T01–T30` | `path-b` full `T01–T30` baseline | [exp01-b2b-py-t30/path-b/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t30/path-b/run-01) |
+| *(Prior)* `exp01-b2b-py-t30` `path-a` | `T25–T30` | `path-a` `T25–T30` checkpoint feeding this run | [exp01-b2b-py-t30/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t30/path-a/run-01) |
+| *(Prior)* `exp01-b2b-py` `path-a` | `T01–T24` | Base `T01–T24` guided checkpoint | [exp01-b2b-py/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py/path-a/run-01) |
+
+### Analytical Findings (`T31–T37` & Full Combined `T01–T37` Synthesis)
+- **What changed when the cap rose from `8M` → `16M`:** `path-a` **passed `7/7`** (`4/7` first-try, `11` iterations / `4` failed, `0` boot failures, `4` `auto_smoke_retries`, `1` regression on `T31`, `24.33M` tokens, **`$0.9453`**, `15.40m`). On `T31`, iteration 1 consumed `8.58M` tokens (`54/60`, `6` split-PO regressions), just over the old `8M` cap; iteration 2 fixed all `6` in **`0.75M` tokens (`$0.0255`, `13.7s`, 2 edits)**.
+- **Full `T01–T37` head-to-head (`deepseek-flash`):**
+  | Block | `path-a` (Guided) | `path-b` (Monolith) | Ratio (`A / B`) |
+  | --- | --- | --- | --- |
+  | `T01–T24` | `$1.6751` (`41.23M` tok) | `$0.8403` (`19.04M` tok) | **`1.99×`** |
+  | `T25–T30` | `$0.7486` (`18.96M` tok) | `$0.3820` (`9.04M` tok) | **`1.96×`** |
+  | `T31–T37` | `$0.9453` (`24.33M` tok) | `$0.5147` (`12.34M` tok) | **`1.84×`** |
+  | **Total `T01–T37`** | **`$3.3690` (`84.52M` tok, `37/37`)** | **`$1.7370` (`40.42M` tok, `37/37`)** | **`1.94×` USD / `2.09×` tok** |
+- **End structure at `T37`:**
+  - `path-a`: `57` files, `11,268` LOC (`max_file_loc=1,058`, `max_class_methods=28`, **`max_cc=15`**, `1` fn > CC 10, **`dup=6.3%`**).
+  - `path-b`: `5` files, `7,478` LOC (`7,188` in 1 file `b2b_retail/system.py`, `192` methods, **`max_cc=53`**, `27` fns > CC 10, **`dup=13.5%`**).
+- **Honest interpretation (within this scope):** Even through `T37` and a 7.2k-LOC single-file Python monolith, `path-b` remained **~2× cheaper** overall than `path-a` (`$1.74` vs. `$3.37`). Two concrete mechanisms explain why: (1) **cold-start file-navigation tax** across `57` files vs. `1` file (with `96–98%` prompt caching making one large Python file cheap to re-read), and (2) **central dispatch omissions (`unregistered_op`)** on `path-a` (`T17`, `T18`, `T23`, `T25`, `T30`, `T33`, `T36`). Still, the ratio drifted modestly down across blocks (`1.99× → 1.96× → 1.84×`), and `path-a` won on **`task_26`** (`$0.0511` vs. `$0.0643`) and **`task_34`** (`$0.0712` vs. `$0.0781`).
+- **Ready for deeper offline analysis:** Full per-iteration token, cache-hit, reasoning-token, and tool-call breakdowns (`read_file`, `edit_file`, `search_text`, `smoke_check`) are stored in [run-log.jsonl](run-log.jsonl) for follow-up analysis with zero re-runs needed.
 <!-- HUMAN_NOTES_END -->
 
 ## Visual Charts

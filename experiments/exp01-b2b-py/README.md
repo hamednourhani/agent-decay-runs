@@ -11,7 +11,27 @@
 ## Human Notes
 
 <!-- HUMAN_NOTES_START -->
-*Add manual observations, triage notes, or interpretation here. This block is preserved when the report is regenerated.*
+### Scope vs. Broader Thesis
+- **Narrowed scope for cost/runtime tractability:** While the broader blog thesis covers distributed systems, multi-component interactions over a network/internet, safe rollouts across interacting components, and both AI-generated greenfield and pre-existing real legacy monoliths, this experiment intentionally isolates **the internal evolution of a single in-process, greenfield, in-memory Python monolith** (`b2b_retail`) built by a **cold-start** `deepseek-flash` agent on each task (no shared memory across tasks, no symbol/call-graph index).
+- **Thesis signals measured vs. deferred:**
+  - *Measured here:* external black-box behavior (`T01–T24`), extension cost (`cost_usd`, tokens, iterations, tool round-trips), failure/regression events, boot failures, and internal structural decay (file/function size, cyclomatic complexity, duplication, coupling).
+  - *Deferred to future experiments:* real legacy/brownfield codebases, distributed/networked components, safe multi-component rollouts, compiled multi-file languages (Java/Go/TypeScript), stronger reasoning models, and warm-memory / codebase-graph tooling.
+
+### Path & Branch Directory
+| Path / Run | Tasks | Treatment | GitHub Branch (Inspect Diffs) |
+| --- | --- | --- | --- |
+| `path-a` (`run-01`) | `T01–T24` | Pragmatic architecture-agnostic engineering guide (`path_a_guide.md`, living `ARCHITECTURE.md`); `T01–T09` on `676f1ac`, `T10–T24` on `3885e8f` (auto pre-submit `smoke_check`, zero hard numeric caps) | [exp01-b2b-py/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py/path-a/run-01) |
+| *(Companion)* `exp01-b2b-py-t30` `path-b` | `T01–T30` | Natural default baseline (no guide), includes `T01–T24` comparison | [exp01-b2b-py-t30/path-b/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t30/path-b/run-01) |
+| *(Companion)* `exp01-b2b-py-t30` `path-a` | `T25–T30` | Continues this `T24` checkpoint through `T30` | [exp01-b2b-py-t30/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t30/path-a/run-01) |
+| *(Companion)* `exp01-b2b-py-t37` `path-b` | `T31–T37` | `path-b` full extension through `T37` (`8M` cap) | [exp01-b2b-py-t37/path-b/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t37/path-b/run-01) |
+| *(Companion)* `exp01-b2b-py-t37` `path-a` | `T31` (stalled) | `path-a` `8M` cap stall on `T31` | [exp01-b2b-py-t37/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t37/path-a/run-01) |
+| *(Companion)* `exp01-b2b-py-t37-16m` `path-a` | `T31–T37` | `path-a` full extension through `T37` (`16M` cap) | [exp01-b2b-py-t37-16m/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t37-16m/path-a/run-01) |
+
+### Analytical Findings (`T01–T24`)
+- **What happened:** `path-a` passed **`24/24`** tasks (**`18/24` first-try**, `31` iterations / `7` failed, **`0` boot failures**, `3` regressions) for **`$1.6751`** (`41.23M` tokens, `36.24m`), ending at **`40` files / `6,739` LOC** (`max_file_loc=638`, `max_fn=107`, **`max_cc=10`**, `0` functions > CC 10, `dup=6.38%`).
+- **Why it cost more than a monolith:** Comparing against the `T01–T24` slice of `exp01-b2b-py-t30/path-b` (`$0.8403`, `19.04M` tokens, `28` iterations, `0` boot failures, `1` regression), `path-a` cost **`1.99×` USD** largely due to the **tool-turn navigation multiplier**: reading and wiring changes across `40` files under cold start generates far more `read_file` / `edit_file` round-trips than editing a single Python file (`b2b_retail/system.py`).
+- **What worked cleanly:** Adding automatic pre-submit `smoke_check` retries (`6` caught inside the same turn) completely eliminated boot failures, and removing rigid numeric caps kept the codebase cleaner and less fragmented while holding `max_cc=10` and `dup=6.38%`.
+- **Main failure mode:** `3/7` failed iterations (`T17`, `T18`, `T23`) were **`unregistered_op`** — forgetting to wire a new operation into central dispatch (`operations.py`/`facade.py`).
 <!-- HUMAN_NOTES_END -->
 
 ## Visual Charts

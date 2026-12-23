@@ -11,7 +11,28 @@
 ## Human Notes
 
 <!-- HUMAN_NOTES_START -->
-*Add manual observations, triage notes, or interpretation here. This block is preserved when the report is regenerated.*
+### Scope vs. Broader Thesis
+- **Narrowed scope for cost/runtime tractability:** While the broader blog thesis covers distributed systems, multi-component interactions over a network/internet, safe rollouts across interacting components, and both AI-generated greenfield and pre-existing real legacy monoliths, this experiment intentionally isolates **the internal evolution of a single in-process, greenfield, in-memory Python monolith** (`b2b_retail`) with a **cold-start** `deepseek-flash` agent per task (no persistent memory across tasks, no symbol/call-graph index).
+- **Thesis signals measured vs. deferred:**
+  - *Measured here:* external black-box behavior (`T31–T37` on top of `T01–T30`), assumption-breaking & scale stress (`FX`, `bins`, `replenishment`, `queries`, `checkpoint/restore`, `1,000-movement` budget, `order-permutation` digest), extension cost (`cost_usd`, tokens, iterations, tool calls), regressions, stalls (`token_cap=8M`), and structural decay.
+  - *Deferred to future experiments:* brownfield legacy monoliths, distributed/networked components, safe multi-component rollouts, multi-file compiled languages (Java/Go/TypeScript), stronger reasoning models, and warm-memory / codebase-graph tooling.
+
+### Path & Branch Directory
+| Path / Run | Tasks | Treatment | GitHub Branch (Inspect Diffs) |
+| --- | --- | --- | --- |
+| `path-b` (`run-01`) | `T31–T37` | Natural default baseline (no guide), forked from `exp01-b2b-py-t30/path-b` (`8M` cap) — **`7/7` passed** | [exp01-b2b-py-t37/path-b/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t37/path-b/run-01) |
+| `path-a` (`run-01`) | `T31` (stalled) | Pragmatic guide (`path_a_guide.md`), forked from `exp01-b2b-py-t30/path-a` (`8M` cap) — **stalled at `T31` (`token_cap`)** | [exp01-b2b-py-t37/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t37/path-a/run-01) |
+| *(Follow-up)* `exp01-b2b-py-t37-16m` `path-a` | `T31–T37` | Clean retry of `path-a` from `T30` with **`16M` cap** — **`7/7` passed** | [exp01-b2b-py-t37-16m/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t37-16m/path-a/run-01) |
+| *(Prior)* `exp01-b2b-py-t30` `path-b` | `T01–T30` | `path-b` checkpoint feeding this run | [exp01-b2b-py-t30/path-b/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t30/path-b/run-01) |
+| *(Prior)* `exp01-b2b-py-t30` `path-a` | `T25–T30` | `path-a` checkpoint feeding this run | [exp01-b2b-py-t30/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py-t30/path-a/run-01) |
+| *(Prior)* `exp01-b2b-py` `path-a` | `T01–T24` | Base `T01–T24` guided checkpoint | [exp01-b2b-py/path-a/run-01](https://github.com/hamednourhani/agent-decay-runs/tree/exp01-b2b-py/path-a/run-01) |
+
+### Analytical Findings (`T31–T37`, `8M` Cap)
+- **What happened (preserved honestly):**
+  - **`path-b` passed `7/7`** (`5/7` first-try, `10` iterations / `3` failed, `0` boot failures, `1` regression on `T31`, `12.34M` tokens, **`$0.5147`**, `8.44m`). End monolith: `5` files, **`7,478` LOC** (`7,188` in `b2b_retail/system.py`, `192` methods, `max_fn=326`, **`max_cc=53`**, `27` fns > CC 10, `dup=13.5%`). Combined `T01–T37`: **`$1.7370` (`40.42M` tokens, `34.6m`)**.
+  - **`path-a` stalled on `task_31` (`token_cap`)**: `2` failed iterations (`8.36M` tokens, **`$0.3054`**, `4.18m`, `52/60` scenarios passing). Combined `T01–T31` halted at **`$2.7291` (`68.55M` tokens, `30/37`)**.
+- **Why `T31` (multi-currency FX) hit `path-a` harder under `8M`:** Breaking the single-currency assumption forced `path-a` to touch **`18` separate modules** (`56` edits, `32` reads, `101` tool calls) across `48` files (`9,301` LOC). Changing `supplier_costs()`'s signature broke `38` prior scenarios across module boundaries on iteration 1; iteration 2 repaired `30` of them (`52/60`) before hitting the `8M` token cap. By contrast, `path-b` kept all callers in one file (`system.py`), broke only `1` prior scenario (`task_29`), and fixed it in iteration 2 (`$0.1863`).
+- **Per-iteration data is preserved in [run-log.jsonl](run-log.jsonl):** Full token, cache-hit, reasoning-token, and tool-call breakdowns (`read_file`, `edit_file`, `search_text`, `smoke_check`) are logged for every iteration so deeper post-hoc analysis requires zero re-runs.
 <!-- HUMAN_NOTES_END -->
 
 ## Visual Charts
