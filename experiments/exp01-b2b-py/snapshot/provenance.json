@@ -1,0 +1,53 @@
+{
+  "note": "Consolidated T01-T37 dataset from four sequentially extended stages without altering any raw JSONL record. Every row in run-log.jsonl retains its original experiment_id, harness_commit, and telemetry.",
+  "stages": [
+    {
+      "original_experiment_id": "exp01-b2b-py",
+      "paths_and_tasks": "path-a T01-T24",
+      "rows": 24,
+      "harness_commits": [
+        "676f1ac (T01-T09)",
+        "3885e8f (T10-T24)"
+      ],
+      "max_task_tokens": 8000000,
+      "included_in": "run-log.jsonl"
+    },
+    {
+      "original_experiment_id": "exp01-b2b-py-t30",
+      "paths_and_tasks": "path-b T01-T30 (30 rows), path-a T25-T30 (6 rows forked from T24)",
+      "rows": 36,
+      "harness_commits": [
+        "710b45c"
+      ],
+      "max_task_tokens": 8000000,
+      "included_in": "run-log.jsonl"
+    },
+    {
+      "original_experiment_id": "exp01-b2b-py-t37",
+      "paths_and_tasks": "path-b T31-T37 (7 rows), path-a T31 stalled at 8M cap (1 row)",
+      "rows": 8,
+      "harness_commits": [
+        "e71db82"
+      ],
+      "max_task_tokens": 8000000,
+      "included_in": "run-log.jsonl (path-b), stalled-8m-t31.jsonl (path-a T31 stall)"
+    },
+    {
+      "original_experiment_id": "exp01-b2b-py-t37-16m",
+      "paths_and_tasks": "path-a T31-T37 (7 rows forked from T30 with 16M cap)",
+      "rows": 7,
+      "harness_commits": [
+        "e71db82"
+      ],
+      "max_task_tokens": 16000000,
+      "included_in": "run-log.jsonl"
+    }
+  ],
+  "deviations": [
+    "path-a stalled on task_31 under the 8M token cap (8,360,108 tokens, $0.305415; preserved in stalled-8m-t31.jsonl) and was re-run from task_30 with max_task_tokens=16,000,000 for task_31..task_37.",
+    "path-b completed all 37 tasks (T01-T37) under the original 8M token cap."
+  ],
+  "total_raw_rows_preserved": 75,
+  "run_log_rows": 74,
+  "stalled_rows_sidecar": 1
+}

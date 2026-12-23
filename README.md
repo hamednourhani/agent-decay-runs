@@ -1,21 +1,17 @@
 # Agent Decay Experiment — Runs & Outputs
 
-This repository stores experiment outputs using a **consistent `experiment_id` namespace** and **branch-per-run** layout so multiple future experiments can coexist cleanly.
+This repository stores experiment outputs on **`main` only** using a consistent `experiment_id` namespace so readers can inspect the final generated code, exact prompts, frozen black-box scenarios, and metrics in one place — without chasing run branches.
 
 ## Repository Layout
 
-- **`main` branch:** aggregated metrics logs (`experiments/<experiment_id>/run-log.jsonl`), summary tables, and links to run branches.
-- **Run branches (`<experiment_id>/<path_id>/<run_id>`):** each run's standalone git workspace, with one commit per completed task (`chore: seed`, `task: task_01`, ..., `task: task_N`).
-- **Local only (`.workspaces/`):** gitignored working directory where the harness materializes isolated per-run git repos before pushing their branches.
+- **`experiments/<experiment_id>/README.md`:** experiment report with analytical summary, Mermaid charts, and totals.
+- **`experiments/<experiment_id>/run-log.jsonl`:** raw per-task telemetry and structural metrics.
+- **`experiments/<experiment_id>/snapshot/`:** frozen `config.json`, `fitness.json`, `standing_brief.md`, optional `guides/`, all `tasks/*.md`, and all `scenarios/*.json` needed to reproduce the run.
+- **`experiments/<experiment_id>/code/<path_id>/<run_id>/`:** final generated code for each path (exported cleanly with zero `.git/` or bytecode artifacts).
+- **Local only (`.workspaces/`):** gitignored working directory where the harness tracks local per-task git churn before mirroring the clean final tree into `code/`.
 
 ## Experiments
 
-| Experiment ID | Logs (`main`) | Run Branches | Notes |
+| Experiment ID | Report & Logs | Final Generated Code | Notes |
 | --- | --- | --- | --- |
-| `exp01-b2b-py` *(ready)* | `experiments/exp01-b2b-py/run-log.jsonl` | `exp01-b2b-py/path-a/run-01`, `exp01-b2b-py/path-b/run-01` | Pre-freeze smoke/pilot outputs cleared for clean Flash `1×` validation run (`task_01..task_24`, `--require-clean`) |
-
-## Pushing a Run Branch
-
-```bash
-git -C .workspaces/<experiment_id>/<path_id>/<run_id> push git@github.com:hamednourhani/agent-decay-runs.git <experiment_id>/<path_id>/<run_id>
-```
+| `exp01-b2b-py` | [`experiments/exp01-b2b-py/README.md`](experiments/exp01-b2b-py/README.md) · [`run-log.jsonl`](experiments/exp01-b2b-py/run-log.jsonl) | [`path-a/run-01`](experiments/exp01-b2b-py/code/path-a/run-01/) · [`path-b/run-01`](experiments/exp01-b2b-py/code/path-b/run-01/) | Consolidated `T01–T37` on `deepseek-flash` (`68/68` active scenarios passing on both paths; `path-a` `8M` `T31` stall preserved in [`stalled-8m-t31.jsonl`](experiments/exp01-b2b-py/stalled-8m-t31.jsonl)) |
