@@ -84,11 +84,17 @@ This dataset consolidates four sequentially extended stages **without modifying 
 
 ## Visual Charts
 
-*Series order (line 1: `path-a`, line 2: `path-b`).*
+> **Legend:** 🔵 Blue = `path-a` · 🟢 Green = `path-b`
 
 ### Total Tokens per Task
 
 ```mermaid
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#2563eb, #16a34a"
+---
 xychart-beta
     title "Total Tokens per Task"
     x-axis ["T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "T28", "T29", "T30", "T31", "T32", "T33", "T34", "T35", "T36", "T37"]
@@ -97,9 +103,17 @@ xychart-beta
     line [26237, 54852, 101320, 81264, 96659, 155164, 167581, 246322, 147746, 242632, 345548, 219638, 316179, 336247, 635447, 952460, 833791, 1212939, 1272213, 722990, 3675611, 4113753, 1208068, 1874099, 1634148, 1583180, 520982, 1313272, 1990433, 1998317, 5123843, 1602825, 1670572, 1718098, 483305, 1326558, 411857]
 ```
 
+> **Legend:** 🔵 Blue = `path-a` · 🟢 Green = `path-b`
+
 ### Largest File LOC per Task
 
 ```mermaid
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#2563eb, #16a34a"
+---
 xychart-beta
     title "Largest File LOC per Task"
     x-axis ["T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "T28", "T29", "T30", "T31", "T32", "T33", "T34", "T35", "T36", "T37"]
@@ -108,9 +122,17 @@ xychart-beta
     line [164, 251, 366, 494, 562, 660, 759, 964, 1084, 1239, 1462, 1560, 1745, 1975, 2075, 2211, 2444, 2809, 3060, 3340, 3631, 3897, 4147, 4281, 4557, 4631, 4703, 4892, 5276, 5620, 6115, 6368, 6577, 6964, 7036, 7145, 7188]
 ```
 
+> **Legend:** 🔵 Blue = `path-a` · 🟢 Green = `path-b`
+
 ### Minimum Maintainability Index (mi_min) per Task
 
 ```mermaid
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#2563eb, #16a34a"
+---
 xychart-beta
     title "Minimum Maintainability Index per Task"
     x-axis ["T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "T28", "T29", "T30", "T31", "T32", "T33", "T34", "T35", "T36", "T37"]
@@ -119,9 +141,17 @@ xychart-beta
     line [47.63, 44.79, 36.37, 29.92, 28.57, 23.45, 19.52, 12.14, 8.36, 1.67, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 ```
 
+> **Legend:** 🔵 Blue = `path-a` · 🟢 Green = `path-b`
+
 ### Iterations per Task
 
 ```mermaid
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#2563eb, #16a34a"
+---
 xychart-beta
     title "Iterations per Task"
     x-axis ["T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22", "T23", "T24", "T25", "T26", "T27", "T28", "T29", "T30", "T31", "T32", "T33", "T34", "T35", "T36", "T37"]
@@ -129,6 +159,8 @@ xychart-beta
     line [1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 3, 2, 2, 1, 2, 1, 1, 1, 1, 2, 2, 1, 3, 1, 1, 2, 1]
     line [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 3, 1, 1, 1, 1]
 ```
+
+> **Legend:** 🔵 Blue = `path-a` · 🟢 Green = `path-b`
 
 ## Side-by-Side Totals
 
