@@ -1,6 +1,6 @@
 # Agent Decay Experiment — Runs & Outputs
 
-This repository publishes empirical outputs from the **Agent Decay Experiment**: measuring whether engineering guides and modular structure change long-run extension cost, failure/regression risk, and structural decay when AI coding agents evolve a system task by task.
+This repository publishes empirical outputs from the **Agent Decay Experiment**, motivated by [*The game didn't change, new players joined*](https://hamednourhani.de/daily/2026/12/20-the-game-didnt-change-new-players-joined/): measuring whether engineering guides and modular structure change long-run extension cost, failure/regression risk, and structural decay when AI coding agents evolve a system task by task.
 
 All runs live on **`main` only** under `experiments/<experiment_id>/` — no run branches are kept. Every experiment bundles its final generated code, exact task prompts, frozen black-box acceptance scenarios, and raw telemetry so readers and external agents can inspect and reproduce results directly.
 

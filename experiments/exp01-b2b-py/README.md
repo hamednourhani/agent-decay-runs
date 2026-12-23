@@ -38,7 +38,7 @@ flowchart LR
 | `path-b` (`run-01`) | Natural default baseline: [`standing_brief.md`](snapshot/standing_brief.md) only, no guide | `T01–T37` | `5` `.py` files, `7,478` LOC (`7,188` in [`system.py`](code/path-b/run-01/b2b_retail/system.py)) | [`code/path-b/run-01/`](code/path-b/run-01/) |
 
 ### Thesis & Scope Alignment
-- **Broader blog thesis:** Covers distributed systems, multi-component interactions over a network/internet, safe rollouts across interacting components, and both AI-generated greenfield codebases and pre-existing real legacy monoliths.
+- **Broader thesis ([*The game didn't change, new players joined*](https://hamednourhani.de/daily/2026/12/20-the-game-didnt-change-new-players-joined/)):** Two AI-built systems can look identical on the surface while diverging sharply in how costly they are to extend, maintain, and operate over time — spanning greenfield AI codebases, pre-existing legacy monoliths, and distributed/network-interacting components with safe multi-component rollouts.
 - **Narrowed scope here (for cost & runtime tractability):** `exp01-b2b-py` intentionally isolates **the internal evolution of a single in-process, greenfield, in-memory Python monolith** (`b2b_retail`) built by a cold-start `deepseek-flash` agent. Results apply strictly to *that* scope.
 - **Thesis signals measured vs. deferred:**
   - *Measured here:* external black-box behavior (`68/68` scenarios), extension cost (`cost_usd`, tokens, iterations, tool round-trips), failure/regression events, boot failures, and internal structural decay (file/function size, cyclomatic complexity, duplication, coupling).
