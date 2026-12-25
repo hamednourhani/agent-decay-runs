@@ -1,6 +1,6 @@
 # Agent Decay Experiment — Runs & Outputs
 
-> [!WARNING]
+> [!NOTE]
 > **Deprecated and frozen.** This repository is the original output archive for `exp01-b2b-py` and is kept untouched so earlier links and numbers stay reproducible. For new work, use:
 > - [`agenttrial-runs`](https://github.com/hamednourhani/agenttrial-runs) - published runs and outputs for new experiments
 > - [`agenttrial`](https://github.com/hamednourhani/agenttrial) - the reusable experiment runner
